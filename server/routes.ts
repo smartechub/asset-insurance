@@ -22,9 +22,15 @@ export async function registerRoutes(
   });
 
   app.post(api.claims.create.path, async (req, res) => {
+    // For schemas with numeric fields, use z.coerce to handle string inputs:
     try {
-      const input = api.claims.create.input.parse(req.body);
-      const claim = await storage.createClaim(input);
+      const bodySchema = api.claims.create.input.extend({
+        payableAmount: z.coerce.string().optional(),
+        recoverAmount: z.coerce.string().optional(),
+        fileCharge: z.coerce.string().optional(),
+      });
+      const input = bodySchema.parse(req.body);
+      const claim = await storage.createClaim(input as any);
       res.status(201).json(claim);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -39,8 +45,13 @@ export async function registerRoutes(
 
   app.put(api.claims.update.path, async (req, res) => {
     try {
-      const input = api.claims.update.input.parse(req.body);
-      const claim = await storage.updateClaim(Number(req.params.id), input);
+      const bodySchema = api.claims.update.input.extend({
+        payableAmount: z.coerce.string().optional(),
+        recoverAmount: z.coerce.string().optional(),
+        fileCharge: z.coerce.string().optional(),
+      });
+      const input = bodySchema.parse(req.body);
+      const claim = await storage.updateClaim(Number(req.params.id), input as any);
       if (!claim) {
         return res.status(404).json({ message: "Claim not found" });
       }
